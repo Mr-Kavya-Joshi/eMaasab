@@ -1,5 +1,7 @@
 (function () {
     'use strict';
+    var T = window.I18N || {};
+    function fmt(s, p) { return String(s).replace(/\{(\w+)\}/g, function (_, k) { return p[k]; }); }
 
     // Tabs (contribute page)
     document.querySelectorAll('[data-tabs]').forEach(function (tabs) {
@@ -26,16 +28,27 @@
             document.getElementById('r-price').textContent = rs(price);
             document.getElementById('r-profit').textContent = rs(price - cost);
             var hint = document.getElementById('r-hint');
+            var p = { min: min, max: max };
             if (price < min) {
-                hint.textContent = '⬆️ Your price is below the usual market range (₹' + min + '–₹' + max + '). You can charge more!';
+                hint.textContent = '⬆️ ' + fmt(T['js.price_low'], p);
             } else if (price > max) {
-                hint.textContent = '⚠️ Your price is above the usual market range (₹' + min + '–₹' + max + '). Reduce costs, or add special designs and sell in towns/online.';
+                hint.textContent = '⚠️ ' + fmt(T['js.price_high'], p);
             } else {
-                hint.textContent = '✅ Your price is within the usual market range (₹' + min + '–₹' + max + ').';
+                hint.textContent = '✅ ' + fmt(T['js.price_ok'], p);
             }
         };
         calc.addEventListener('input', update);
         update();
+    }
+
+    // Language switcher
+    var langSelect = document.getElementById('lang-select');
+    if (langSelect) {
+        langSelect.addEventListener('change', function () {
+            var u = new URL(location.href);
+            u.searchParams.set('lang', langSelect.value);
+            location.href = u.toString();
+        });
     }
 
     // AI tutor
@@ -90,19 +103,20 @@
         var terms = r.terms || [];
         var html = '<div class="answer-text">' + highlight(r.answer, terms) + '</div>';
         if (terms.length) {
-            html += '<table class="terms-table"><thead><tr><th>' + esc(r.dialect) + '</th><th>हिन्दी</th><th>English</th></tr></thead><tbody>';
+            html += '<table class="terms-table"><thead><tr><th>' + esc(r.dialect) + '</th><th>' + esc(T['js.hindi']) + '</th><th>' + esc(T['js.english']) + '</th></tr></thead><tbody>';
             terms.forEach(function (t) {
                 html += '<tr><td><b>' + esc(t.dialect) + '</b></td><td>' + esc(t.hindi) + '</td><td>' + esc(t.english) + '</td></tr>';
             });
             html += '</tbody></table>';
         }
-        if (r.example) html += '<div class="example">🏡 <b>Village example:</b> ' + esc(r.example) + '</div>';
-        if (r.answer_en) html += '<details class="en"><summary>Read in English</summary><p>' + esc(r.answer_en) + '</p></details>';
+        if (r.example) html += '<div class="example">🏡 <b>' + esc(T['js.village_example']) + ':</b> ' + esc(r.example) + '</div>';
+        if (r.answer_roman) html += '<details class="en"><summary>' + esc(T['js.read_roman']) + '</summary><p>' + esc(r.answer_roman) + '</p></details>';
+        if (r.answer_en) html += '<details class="en"><summary>' + esc(T['js.read_english']) + '</summary><p>' + esc(r.answer_en) + '</p></details>';
         html += '<div class="answer-meta">';
         if (r.source) html += '<span class="tag">📖 ' + esc(r.source) + '</span>';
-        if (r.lesson) html += '<span class="tag tag-green">📚 Lesson: ' + esc(r.lesson.title) + (r.lesson.author ? ' – ' + esc(r.lesson.author) : '') + '</span>';
-        html += '<span class="tag tag-alt">' + (r.mode === 'ai' ? '✨ Gemini AI' : '📘 Textbook tutor') + '</span>';
-        html += '<button type="button" class="speak">🔊 Listen</button></div>';
+        if (r.lesson) html += '<span class="tag tag-green">📚 ' + esc(T['js.lesson']) + ': ' + esc(r.lesson.title) + (r.lesson.author ? ' – ' + esc(r.lesson.author) : '') + '</span>';
+        html += '<span class="tag tag-alt">' + (r.mode === 'ai' ? '✨ ' + esc(T['js.mode_ai']) : '📘 ' + esc(T['js.mode_offline'])) + '</span>';
+        html += '<button type="button" class="speak">🔊 ' + esc(T['js.listen']) + '</button></div>';
         var row = addBubble('bot', html);
         row.querySelector('.speak').addEventListener('click', function () { speak(r.answer); });
     }
@@ -120,7 +134,7 @@
             body: JSON.stringify({ question: q, dialect_id: dialect.value })
         }).then(function (res) {
             return res.json().then(function (data) {
-                if (!res.ok) throw new Error(data.error || 'Something went wrong');
+                if (!res.ok) throw new Error(data.error || T['js.error']);
                 return data;
             });
         }).then(function (data) {
@@ -128,7 +142,7 @@
             renderAnswer(data);
         }).catch(function (err) {
             typing.remove();
-            addBubble('bot', '⚠️ ' + esc(err.message));
+            addBubble('bot', '⚠️ ' + esc(err.message || T['js.error']));
         }).finally(function () {
             busy = false;
             input.focus();

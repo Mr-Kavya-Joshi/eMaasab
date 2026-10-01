@@ -23,32 +23,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($row && password_verify($password, $row['password_hash'])) {
         session_regenerate_id(true);
         $_SESSION['user_id'] = (int) $row['id'];
+        apply_user_lang((int) $row['id']);
         header('Location: ' . $next);
         exit;
     }
-    $error = 'Wrong email or password.';
+    $error = t('auth.wrong');
 }
-$pageTitle = 'Login';
+$pageTitle = t('nav.login');
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="auth">
     <div class="auth-card">
-        <h1>Welcome back</h1>
-        <p class="muted">Login to continue learning on eMaasab.</p>
+        <h1><?= e(t('auth.welcome')) ?></h1>
+        <p class="muted"><?= e(t('auth.login_sub')) ?></p>
         <?php if ($error): ?><div class="alert alert-error"><?= e($error) ?></div><?php endif; ?>
         <form method="post" class="form">
             <?= csrf_field() ?>
             <input type="hidden" name="next" value="<?= e($next) ?>">
-            <label>Email<input type="email" name="email" required value="<?= e($email) ?>" autofocus></label>
-            <label>Password<input type="password" name="password" required></label>
-            <button class="btn btn-block" type="submit">Login</button>
+            <label><?= e(t('auth.email')) ?><input type="email" name="email" required value="<?= e($email) ?>" autofocus></label>
+            <label><?= e(t('auth.password')) ?><input type="password" name="password" required></label>
+            <button class="btn btn-block" type="submit"><?= e(t('nav.login')) ?></button>
         </form>
-        <p class="muted center">New here? <a href="register.php">Create an account</a></p>
+        <p class="muted center"><?= e(t('auth.new_here')) ?> <a href="register.php"><?= e(t('auth.create_account')) ?></a></p>
         <div class="demo-box">
-            <strong>Demo accounts</strong>
-            <span>Student: student@emaasab.in / password123</span>
-            <span>Teacher: teacher@emaasab.in / password123</span>
-            <span>Admin: admin@emaasab.in / admin123</span>
+            <strong><?= e(t('auth.demo')) ?></strong>
+            <span><?= e(t('role.student')) ?>: student@emaasab.in / password123</span>
+            <span><?= e(t('role.teacher')) ?>: teacher@emaasab.in / password123</span>
+            <span><?= e(t('role.admin')) ?>: admin@emaasab.in / admin123</span>
         </div>
     </div>
 </section>

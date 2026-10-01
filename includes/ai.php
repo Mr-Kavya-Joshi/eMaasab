@@ -1,5 +1,7 @@
 <?php
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/i18n.php';
+require_once __DIR__ . '/roman.php';
 
 function tokenize(string $text): array
 {
@@ -79,7 +81,7 @@ function find_lesson(string $query): ?array
     return $bestScore >= 2 ? $best : null;
 }
 
-function find_example(string $query, int $dialectId): ?string
+function find_example(string $query, int $dialectId, string $lang): ?string
 {
     $tokens = tokenize($query);
     $best = null;
@@ -91,7 +93,7 @@ function find_example(string $query, int $dialectId): ?string
         }
         if ($s > $bestScore) {
             $bestScore = $s;
-            $best = $ex['example_text'];
+            $best = tc('example.' . $ex['id'], $ex['example_text'], $lang);
         }
     }
     return $bestScore >= 3 ? $best : null;
@@ -139,6 +141,7 @@ function ask_gemini(string $question, array $dialect, ?array $chunk, ?array $les
     $prompt = <<<PROMPT
 You are eMaasab, a friendly tutor for rural Indian school students.
 Answer the student's doubt in the {$dialect['name']} dialect ({$dialect['native_name']}), written in Devanagari, using simple words a child understands.
+The question may be typed in English letters (romanised Hindi or {$dialect['name']}, e.g. "paudha khana kaise banawela"); understand it and still reply in Devanagari.
 Base the answer on the textbook context below. If the context does not cover the question, answer briefly from standard school-level knowledge and say it is not from the textbook.
 Prefer these dialect words where they fit:
 {$glossary}
@@ -150,7 +153,7 @@ VILLAGE EXAMPLE TO USE: {$exampleText}
 STUDENT QUESTION: {$question}
 
 Reply ONLY with JSON of this shape:
-{"answer": "4-6 sentence answer in {$dialect['name']}", "answer_en": "the same answer in simple English", "terms": [{"dialect": "...", "hindi": "...", "english": "..."}], "example": "one village-life example in {$dialect['name']}"}
+{"answer": "4-6 sentence answer in {$dialect['name']}", "answer_roman": "the same {$dialect['name']} answer written in English letters", "answer_en": "the same answer in simple English", "terms": [{"dialect": "...", "hindi": "...", "english": "..."}], "example": "one village-life example in {$dialect['name']}"}
 Include 3-6 key terms from the answer in "terms".
 PROMPT;
 
@@ -180,6 +183,7 @@ PROMPT;
     return [
         'answer' => (string) $data['answer'],
         'answer_en' => (string) ($data['answer_en'] ?? ''),
+        'answer_roman' => (string) ($data['answer_roman'] ?? ''),
         'terms' => array_values(array_filter($data['terms'] ?? [], fn($t) => is_array($t) && isset($t['hindi'], $t['english']))),
         'example' => (string) ($data['example'] ?? $example ?? ''),
     ];
@@ -193,30 +197,40 @@ function answer_question(string $question, int $dialectId): array
     $dialectId = (int) $dialect['id'];
 
     $vocab = approved_vocab($dialectId);
-    $query = expand_query($question, $vocab);
+    $isRoman = is_roman_text($question);
+    $searchText = $isRoman ? $question . ' ' . implode(' ', romanised_to_devanagari($question, $vocab)) : $question;
+    $query = expand_query($searchText, $vocab);
     $chunk = find_textbook_chunk($query);
     $lesson = find_lesson($query);
-    $example = find_example($query . ' ' . ($chunk['keywords'] ?? ''), $dialectId);
-    $source = $chunk ? "{$chunk['subject']} · {$chunk['class_level']} · {$chunk['chapter']}" : null;
+    $code = $dialect['code'];
+    $example = find_example($query . ' ' . ($chunk['keywords'] ?? ''), $dialectId, $code);
+    $source = $chunk ? t('subject.' . $chunk['subject']) . ' · ' . t('common.class', ['n' => preg_replace('/\D/', '', $chunk['class_level'])]) . ' · ' . tc('chapter.' . $chunk['id'], $chunk['chapter']) : null;
+    $dialectLabel = current_lang() === 'en' ? $dialect['name'] : $dialect['native_name'];
     $lessonRef = $lesson ? ['title' => $lesson['title'], 'author' => $lesson['author']] : null;
 
     $ai = ask_gemini($question, $dialect, $chunk, $lesson, $example, $vocab);
     if ($ai) {
-        return $ai + ['mode' => 'ai', 'source' => $source, 'lesson' => $lessonRef, 'dialect' => $dialect['name']];
+        if (!$isRoman) {
+            $ai['answer_roman'] = '';
+        } elseif ($ai['answer_roman'] === '') {
+            $ai['answer_roman'] = deva_to_latin($ai['answer']);
+        }
+        return $ai + ['mode' => 'ai', 'source' => $source, 'lesson' => $lessonRef, 'dialect' => $dialectLabel];
     }
 
     if (!$chunk && !$lesson) {
-        $topics = implode(', ', db()->query('SELECT chapter FROM textbook_chunks')->fetchAll(PDO::FETCH_COLUMN));
+        $topics = implode(', ', array_map(fn($c) => tc('chapter.' . $c['id'], $c['chapter'], $code), db()->query('SELECT id, chapter FROM textbook_chunks')->fetchAll()));
+        $answer = $dialect['greeting'] . ' ' . t('tutor.not_found', ['topics' => $topics], $code);
         return [
             'mode' => 'offline',
-            'answer' => $dialect['greeting'] . ' (यह विषय अभी किताब में नहीं है।) This topic is not in the textbook library yet. '
-                . 'Try asking about: ' . $topics . '. You can also ask your teacher to add a lesson on eMaasab.',
+            'answer' => $answer,
             'answer_en' => '',
-            'terms' => matching_terms($question, $vocab),
+            'answer_roman' => $isRoman ? deva_to_latin($answer) : '',
+            'terms' => matching_terms($query, $vocab),
             'example' => $example ?? '',
             'source' => null,
             'lesson' => null,
-            'dialect' => $dialect['name'],
+            'dialect' => $dialectLabel,
         ];
     }
 
@@ -226,16 +240,17 @@ function answer_question(string $question, int $dialectId): array
         $answer .= "\n\n📚 " . $lesson['content'];
     }
     $answer .= "\n\n" . $dialect['closing'];
-    $termsText = $question . ' ' . ($chunk['content_hi'] ?? '') . ' ' . ($chunk['content_en'] ?? '') . ' ' . $body;
+    $termsText = $searchText . ' ' . ($chunk['content_hi'] ?? '') . ' ' . ($chunk['content_en'] ?? '') . ' ' . $body;
 
     return [
         'mode' => 'offline',
         'answer' => $answer,
         'answer_en' => $chunk['content_en'] ?? '',
+        'answer_roman' => $isRoman ? deva_to_latin($answer) : '',
         'terms' => matching_terms($termsText, $vocab),
         'example' => $example ?? ($lesson['village_example'] ?? ''),
         'source' => $source,
         'lesson' => $lessonRef,
-        'dialect' => $dialect['name'],
+        'dialect' => $dialectLabel,
     ];
 }

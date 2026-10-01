@@ -1,8 +1,41 @@
 <?php
 require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/i18n.php';
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
+}
+
+if (isset($_GET['lang'])) {
+    set_lang((string) $_GET['lang']);
+    $params = $_GET;
+    unset($params['lang']);
+    $path = strtok($_SERVER['REQUEST_URI'] ?? '/', '?');
+    header('Location: ' . $path . ($params ? '?' . http_build_query($params) : ''));
+    exit;
+}
+
+/** After login/registration: use the user's dialect as the site language unless they picked one explicitly. */
+function apply_user_lang(int $userId): void
+{
+    if (isset($_COOKIE['lang'])) {
+        return;
+    }
+    $stmt = db()->prepare('SELECT d.code FROM users u JOIN dialects d ON d.id = u.dialect_id WHERE u.id = ?');
+    $stmt->execute([$userId]);
+    $code = $stmt->fetchColumn();
+    if ($code) {
+        set_lang($code, false);
+    }
+}
+
+/** Dialect id that matches the current site language (used as the tutor default). */
+function lang_dialect_id(?array $user): int
+{
+    $stmt = db()->prepare('SELECT id FROM dialects WHERE code = ?');
+    $stmt->execute([current_lang()]);
+    $id = $stmt->fetchColumn();
+    return (int) ($id ?: ($user['dialect_id'] ?? 4));
 }
 
 function e(?string $s): string
@@ -16,7 +49,7 @@ function current_user(): ?array
     if ($user === false) {
         $user = null;
         if (!empty($_SESSION['user_id'])) {
-            $stmt = db()->prepare('SELECT u.*, d.name AS dialect_name FROM users u LEFT JOIN dialects d ON d.id = u.dialect_id WHERE u.id = ?');
+            $stmt = db()->prepare('SELECT u.*, d.name AS dialect_name, d.native_name AS dialect_native FROM users u LEFT JOIN dialects d ON d.id = u.dialect_id WHERE u.id = ?');
             $stmt->execute([$_SESSION['user_id']]);
             $user = $stmt->fetch() ?: null;
         }
@@ -62,7 +95,7 @@ function verify_csrf(): void
     $token = $_POST['csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
     if (!hash_equals(csrf_token(), $token)) {
         http_response_code(400);
-        exit('Invalid form token. Please go back and try again.');
+        exit(t('err.csrf'));
     }
 }
 

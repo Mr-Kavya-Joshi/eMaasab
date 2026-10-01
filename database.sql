@@ -12,6 +12,7 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 CREATE TABLE dialects (
   id INT AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(10) NOT NULL UNIQUE,
   name VARCHAR(50) NOT NULL,
   native_name VARCHAR(50) NOT NULL,
   region VARCHAR(100) NOT NULL,
@@ -135,11 +136,11 @@ CREATE TABLE tutor_chats (
 ) ENGINE=InnoDB;
 
 -- ---------------------------------------------------------------- seed data
-INSERT INTO dialects (id, name, native_name, region, greeting, closing) VALUES
-(1, 'Bhojpuri', 'भोजपुरी', 'Eastern UP & Western Bihar', 'देखीं, हम रउआ के आसान भाषा में बतावत बानी।', 'बात समझ में आइल? अउरी कुछ पूछे के होखे त पूछीं।'),
-(2, 'Awadhi', 'अवधी', 'Central Uttar Pradesh', 'सुनौ भैया, हम तुमका सरल बोली मा बतावत हन।', 'बात समझ मा आई? अउर कुछ पूछै का होय तौ पूछौ।'),
-(3, 'Marwari', 'मारवाड़ी', 'Western Rajasthan', 'सुणो सा, म्हें थाने सीधी बोली में बताऊं।', 'बात समझ में आई के? और कीं पूछणो होवे तो पूछो सा।'),
-(4, 'Hindi', 'हिन्दी', 'Standard Hindi', 'चलिए, इसे आसान भाषा में समझते हैं।', 'क्या बात समझ में आई? और कुछ पूछना हो तो पूछिए।');
+INSERT INTO dialects (id, code, name, native_name, region, greeting, closing) VALUES
+(1, 'bho', 'Bhojpuri', 'भोजपुरी', 'Eastern UP & Western Bihar', 'देखीं, हम रउआ के आसान भाषा में बतावत बानी।', 'बात समझ में आइल? अउरी कुछ पूछे के होखे त पूछीं।'),
+(2, 'awa', 'Awadhi', 'अवधी', 'Central Uttar Pradesh', 'सुनौ भैया, हम तुमका सरल बोली मा बतावत हन।', 'बात समझ मा आई? अउर कुछ पूछै का होय तौ पूछौ।'),
+(3, 'mwr', 'Marwari', 'मारवाड़ी', 'Western Rajasthan', 'सुणो सा, म्हें थाने सीधी बोली में बताऊं।', 'बात समझ में आई के? और कीं पूछणो होवे तो पूछो सा।'),
+(4, 'hi', 'Hindi', 'हिन्दी', 'Standard Hindi', 'चलिए, इसे आसान भाषा में समझते हैं।', 'क्या बात समझ में आई? और कुछ पूछना हो तो पूछिए।');
 
 -- Default admin (email: admin@emaasab.in / password: admin123) and demo users (password: password123)
 INSERT INTO users (id, name, email, password_hash, role, village, dialect_id) VALUES

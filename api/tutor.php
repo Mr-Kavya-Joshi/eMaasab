@@ -6,7 +6,7 @@ header('Content-Type: application/json; charset=utf-8');
 $user = current_user();
 if (!$user) {
     http_response_code(401);
-    exit(json_encode(['error' => 'Please login again.']));
+    exit(json_encode(['error' => t('err.login_again')], JSON_UNESCAPED_UNICODE));
 }
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
@@ -18,7 +18,7 @@ $question = trim((string) ($input['question'] ?? ''));
 $dialectId = (int) ($input['dialect_id'] ?? $user['dialect_id'] ?? 4);
 if ($question === '' || mb_strlen($question) > 500) {
     http_response_code(422);
-    exit(json_encode(['error' => 'Please type a question (max 500 characters).']));
+    exit(json_encode(['error' => t('err.question')], JSON_UNESCAPED_UNICODE));
 }
 
 $result = answer_question($question, $dialectId);

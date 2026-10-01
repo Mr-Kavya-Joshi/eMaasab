@@ -238,3 +238,9 @@ details.en summary { cursor: pointer; color: var(--saffron-dark); font-weight: 5
     .detail-head { flex-direction: column; }
     .review-item { flex-direction: column; }
 }
+
+/* Language switcher */
+.lang-switch { flex-direction: row; align-items: center; gap: .25rem; font-weight: 400; }
+.lang-switch select { width: auto; padding: .3rem .5rem; font-size: .85rem; border-radius: 999px; }
+
+.roman-hint { font-size: .8rem; margin: .4rem .25rem 0; }

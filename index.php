@@ -10,24 +10,24 @@ $stats = [
     'careers' => (int) db()->query('SELECT COUNT(*) FROM careers')->fetchColumn(),
     'skills' => (int) db()->query('SELECT COUNT(*) FROM skills')->fetchColumn(),
 ];
-$pageTitle = 'Learn in your own language';
+$pageTitle = t('landing.title');
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="hero">
     <div class="container hero-inner">
         <div class="hero-text">
-            <span class="pill">गाँव की बोली में पढ़ाई · Learning in your dialect</span>
-            <h1>Your village. Your language. <span class="hl">Your future.</span></h1>
-            <p class="lead">eMaasab is a learning companion for rural students. Ask doubts in Bhojpuri, Awadhi, Marwari or Hindi, explore careers step by step, learn lessons from local teachers, and pick up skills that earn money.</p>
+            <span class="pill"><?= e(t('landing.pill')) ?></span>
+            <h1><?= e(t('landing.h1a')) ?> <span class="hl"><?= e(t('landing.h1b')) ?></span></h1>
+            <p class="lead"><?= e(t('landing.lead')) ?></p>
             <div class="hero-cta">
-                <a href="register.php" class="btn btn-lg">Start learning – it's free</a>
-                <a href="login.php" class="btn btn-lg btn-outline">I already have an account</a>
+                <a href="register.php" class="btn btn-lg"><?= e(t('landing.cta_start')) ?></a>
+                <a href="login.php" class="btn btn-lg btn-outline"><?= e(t('landing.cta_login')) ?></a>
             </div>
             <div class="stats">
-                <div><strong><?= $stats['dialects'] ?></strong><span>Dialects</span></div>
-                <div><strong><?= $stats['words'] ?>+</strong><span>Dialect words</span></div>
-                <div><strong><?= $stats['careers'] ?></strong><span>Career paths</span></div>
-                <div><strong><?= $stats['skills'] ?></strong><span>Earning skills</span></div>
+                <div><strong><?= $stats['dialects'] ?></strong><span><?= e(t('landing.stat_dialects')) ?></span></div>
+                <div><strong><?= $stats['words'] ?>+</strong><span><?= e(t('landing.stat_words')) ?></span></div>
+                <div><strong><?= $stats['careers'] ?></strong><span><?= e(t('landing.stat_careers')) ?></span></div>
+                <div><strong><?= $stats['skills'] ?></strong><span><?= e(t('landing.stat_skills')) ?></span></div>
             </div>
         </div>
         <div class="hero-card">
@@ -39,7 +39,7 @@ require __DIR__ . '/includes/header.php';
                         <span>पतई · पत्ती · Leaf</span>
                         <span>सुरुज · सूरज · Sun</span>
                     </div>
-                    <p class="example-mini">🏡 Like mother cooks roti on the chulha, the leaf "cooks" food with sunlight.</p>
+                    <p class="example-mini">🏡 <?= e(t('landing.preview_example')) ?></p>
                 </div>
             </div>
         </div>
@@ -48,28 +48,28 @@ require __DIR__ . '/includes/header.php';
 
 <section id="features" class="section">
     <div class="container">
-        <h2 class="section-title">Everything a village learner needs</h2>
-        <p class="section-sub">Four tools, one platform – built around how students in rural India actually learn.</p>
+        <h2 class="section-title"><?= e(t('landing.features_title')) ?></h2>
+        <p class="section-sub"><?= e(t('landing.features_sub')) ?></p>
         <div class="feature-grid">
             <div class="feature">
                 <div class="feature-icon">🤖</div>
-                <h3>AI Tutor in your dialect</h3>
-                <p>Ask any textbook doubt. The tutor answers from textbook content in your own bholi, shows the matching <b>Hindi</b> and <b>English</b> terms, and explains with examples from village life – the chulha, the khet, the haat.</p>
+                <h3><?= e(t('landing.f1_title')) ?></h3>
+                <p><?= e(t('landing.f1_text')) ?></p>
             </div>
             <div class="feature">
                 <div class="feature-icon">🧭</div>
-                <h3>Career Explorer</h3>
-                <p>Teacher, nurse, agriculture officer, police, software developer, banker – see clear step-by-step paths, the exams to clear, education needed and expected salary.</p>
+                <h3><?= e(t('landing.f2_title')) ?></h3>
+                <p><?= e(t('landing.f2_text')) ?></p>
             </div>
             <div class="feature">
                 <div class="feature-icon">🤝</div>
-                <h3>Community contributions</h3>
-                <p>Local volunteers and teachers add lessons, dialect vocabulary and real village examples. Teachers review every contribution so content stays authentic and correct.</p>
+                <h3><?= e(t('landing.f3_title')) ?></h3>
+                <p><?= e(t('landing.f3_text')) ?></p>
             </div>
             <div class="feature">
                 <div class="feature-icon">🧵</div>
-                <h3>Skills that earn</h3>
-                <p>Learn market-valued skills like stitching, toy making, candle making and bamboo weaving – with a pricing calculator and practical tips on where and how to sell.</p>
+                <h3><?= e(t('landing.f4_title')) ?></h3>
+                <p><?= e(t('landing.f4_text')) ?></p>
             </div>
         </div>
     </div>
@@ -77,12 +77,11 @@ require __DIR__ . '/includes/header.php';
 
 <section id="how" class="section section-alt">
     <div class="container">
-        <h2 class="section-title">How it works</h2>
+        <h2 class="section-title"><?= e(t('landing.how_title')) ?></h2>
         <div class="steps">
-            <div class="step"><span>1</span><h4>Sign up</h4><p>Create a free account as a student, volunteer or teacher and choose your dialect.</p></div>
-            <div class="step"><span>2</span><h4>Ask & explore</h4><p>Ask the AI tutor, browse careers, lessons and skills – all in simple language.</p></div>
-            <div class="step"><span>3</span><h4>Contribute</h4><p>Volunteers and teachers share lessons, words and examples from their village.</p></div>
-            <div class="step"><span>4</span><h4>Grow</h4><p>Learn better at school, plan your career and earn with new skills.</p></div>
+            <?php for ($i = 1; $i <= 4; $i++): ?>
+                <div class="step"><span><?= $i ?></span><h4><?= e(t("landing.s{$i}_title")) ?></h4><p><?= e(t("landing.s{$i}_text")) ?></p></div>
+            <?php endfor; ?>
         </div>
     </div>
 </section>
@@ -90,10 +89,10 @@ require __DIR__ . '/includes/header.php';
 <section class="section cta-band">
     <div class="container cta-inner">
         <div>
-            <h2>चलीं, पढ़ाई शुरू करीं!</h2>
-            <p>Join eMaasab today and learn the way you speak.</p>
+            <h2><?= e(t('landing.band_title')) ?></h2>
+            <p><?= e(t('landing.band_text')) ?></p>
         </div>
-        <a href="register.php" class="btn btn-lg btn-light">Create free account</a>
+        <a href="register.php" class="btn btn-lg btn-light"><?= e(t('landing.band_cta')) ?></a>
     </div>
 </section>
 <?php require __DIR__ . '/includes/footer.php'; ?>

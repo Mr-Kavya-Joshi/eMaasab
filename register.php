@@ -13,21 +13,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $password = $_POST['password'] ?? '';
     if (mb_strlen($form['name']) < 2) {
-        $errors[] = 'Please enter your name.';
+        $errors[] = t('auth.err_name');
     }
     if (!filter_var($form['email'], FILTER_VALIDATE_EMAIL)) {
-        $errors[] = 'Please enter a valid email.';
+        $errors[] = t('auth.err_email');
     }
     if (strlen($password) < 6) {
-        $errors[] = 'Password must be at least 6 characters.';
+        $errors[] = t('auth.err_password');
     }
     if (!in_array($form['role'], ['student', 'volunteer', 'teacher'], true)) {
-        $errors[] = 'Choose a valid role.';
+        $errors[] = t('auth.err_role');
     }
     $stmt = db()->prepare('SELECT 1 FROM users WHERE email = ?');
     $stmt->execute([$form['email']]);
     if ($stmt->fetch()) {
-        $errors[] = 'An account with this email already exists.';
+        $errors[] = t('auth.err_exists');
     }
     if (!$errors) {
         $stmt = db()->prepare('INSERT INTO users (name, email, password_hash, role, village, dialect_id) VALUES (?,?,?,?,?,?)');
@@ -37,42 +37,43 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         session_regenerate_id(true);
         $_SESSION['user_id'] = (int) db()->lastInsertId();
-        flash('Welcome to eMaasab, ' . $form['name'] . '!');
+        apply_user_lang((int) $_SESSION['user_id']);
+        flash(t('auth.welcome_new', ['name' => $form['name']]));
         header('Location: dashboard.php');
         exit;
     }
 }
-$pageTitle = 'Create account';
+$pageTitle = t('auth.create_account');
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="auth">
     <div class="auth-card wide">
-        <h1>Join eMaasab</h1>
-        <p class="muted">Free for every learner, volunteer and teacher.</p>
+        <h1><?= e(t('auth.join_title')) ?></h1>
+        <p class="muted"><?= e(t('auth.join_sub')) ?></p>
         <?php foreach ($errors as $err): ?><div class="alert alert-error"><?= e($err) ?></div><?php endforeach; ?>
         <form method="post" class="form grid-2">
             <?= csrf_field() ?>
-            <label>Full name<input name="name" required value="<?= e($form['name']) ?>"></label>
-            <label>Email<input type="email" name="email" required value="<?= e($form['email']) ?>"></label>
-            <label>Password<input type="password" name="password" required minlength="6"></label>
-            <label>Village / Town<input name="village" value="<?= e($form['village']) ?>"></label>
-            <label>I am a
+            <label><?= e(t('auth.name')) ?><input name="name" required value="<?= e($form['name']) ?>"></label>
+            <label><?= e(t('auth.email')) ?><input type="email" name="email" required value="<?= e($form['email']) ?>"></label>
+            <label><?= e(t('auth.password')) ?><input type="password" name="password" required minlength="6"></label>
+            <label><?= e(t('auth.village')) ?><input name="village" value="<?= e($form['village']) ?>"></label>
+            <label><?= e(t('auth.i_am')) ?>
                 <select name="role">
-                    <?php foreach (['student' => 'Student', 'volunteer' => 'Local volunteer', 'teacher' => 'Teacher'] as $v => $l): ?>
-                        <option value="<?= $v ?>" <?= $form['role'] === $v ? 'selected' : '' ?>><?= $l ?></option>
+                    <?php foreach (['student' => t('role.student'), 'volunteer' => t('role.volunteer_long'), 'teacher' => t('role.teacher')] as $v => $l): ?>
+                        <option value="<?= $v ?>" <?= $form['role'] === $v ? 'selected' : '' ?>><?= e($l) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
-            <label>My dialect
+            <label><?= e(t('auth.my_dialect')) ?>
                 <select name="dialect_id">
                     <?php foreach (dialects() as $d): ?>
-                        <option value="<?= $d['id'] ?>" <?= (string) $form['dialect_id'] === (string) $d['id'] ? 'selected' : '' ?>><?= e($d['name'] . ' – ' . $d['native_name']) ?></option>
+                        <option value="<?= $d['id'] ?>" <?= (string) $form['dialect_id'] === (string) $d['id'] ? 'selected' : '' ?>><?= e(dialect_label($d)) ?></option>
                     <?php endforeach; ?>
                 </select>
             </label>
-            <button class="btn btn-block span-2" type="submit">Create account</button>
+            <button class="btn btn-block span-2" type="submit"><?= e(t('auth.create_account')) ?></button>
         </form>
-        <p class="muted center">Already registered? <a href="login.php">Login</a></p>
+        <p class="muted center"><?= e(t('auth.already')) ?> <a href="login.php"><?= e(t('nav.login')) ?></a></p>
     </div>
 </section>
 <?php require __DIR__ . '/includes/footer.php'; ?>
